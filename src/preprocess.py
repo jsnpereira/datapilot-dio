@@ -33,7 +33,6 @@ def preprocess():
     df['receita'] = df['quantidade'] * df['preco_unitario']
 
     #Gravar os dados tratados para um novo arquivo.
-
     df.to_csv(DESTINO, sep=';', decimal=',', index=False)
     print(f"Arquivo salvo em {DESTINO}")
 
