@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 datapilot_dio.egg-info/
 .uv/
+uv.lock
 
 # Mac
 .DS_Store
