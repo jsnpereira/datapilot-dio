@@ -1,5 +1,14 @@
+# Ambiente virtual e arquivos do Python
 .venv/
 __pycache__/
 *.pyc
 datapilot_dio.egg-info/
+.uv/
+uv.lock
+
+# Mac
 .DS_Store
+
+# Skills do Streamlit para assistentes de IA
+.agents/
+.claude/
