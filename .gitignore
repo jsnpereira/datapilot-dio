@@ -11,4 +11,4 @@ uv.lock
 
 # Skills do Streamlit para assistentes de IA
 .agents/
-.claude/
+.claude/uv.lock
