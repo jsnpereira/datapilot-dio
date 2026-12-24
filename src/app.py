@@ -1,6 +1,7 @@
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from src.llm import perguntar_openRouter
 
 from src.metrics import(
     receita_total, total_pedidos_concluido, perc_pedidos_cancelados, receita_mes,total_produtos_vendidos,cliente_unico,ticket_medio,
@@ -40,7 +41,36 @@ def painel(df: pd.DataFrame) -> pd.DataFrame:
     painel_numeros_metricas(filtrado)
     graficos(filtrado)
 
+def chat(df: pd.DataFrame) -> pd.DataFrame:
+    if "mensagens" not in st.session_state:
+        st.session_state.mensagens = []
+
+    for msg in st.session_state.mensagens:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+
+    pergunta = st.chat_input("Pergunta sobre as vendas")
+    if pergunta:
+        with st.chat_message("user"):
+            st.markdown(pergunta)
+        with st.chat_message("assistant"):
+            with st.spinner("Consultado os dados...."):
+                resposta = perguntar_openRouter(pergunta, df)
+            st.markdown(resposta)
+        st.session_state.mensagens +=[
+            {"role":"role", "content": pergunta},
+            {"role": "assistant", "content": resposta}
+        ]
+def navigation(df):
+    return st.navigation({
+        "Menu": {
+            st.Page(lambda: painel(df), title="Painel de relatórios", icon="📊", url_path="relatorios", default=True),
+            st.Page(lambda: chat(df), title="Conversa com robo", url_path="conversas", icon="💬")
+        }
+    })
+
 def main():
     st.set_page_config(page_title="DataPilot", page_icon="📊", layout="wide")
     df = carregar_dados()
-    painel(df)
+    pagina = navigation(df)
+    pagina.run()
