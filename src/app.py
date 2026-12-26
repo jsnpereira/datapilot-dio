@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from src.pages.metrics_page import metrics_painel
 from src.pages.chat_page import chat
+from src.pages.metrics_months_page import metrics_mensal_painel
 
 
 @st.cache_data
@@ -11,10 +12,11 @@ def carregar_dados():
 
 def navigation(df):
     return st.navigation({
-        "Menu": {
+        "Menu": [
             st.Page(lambda: metrics_painel(df), title="Painel de relatórios", icon="📊", url_path="relatorios", default=True),
+            st.Page(lambda: metrics_mensal_painel(df), title="Painel de relatórios mensal", icon="📊", url_path="relatorio_mensal"),
             st.Page(lambda: chat(df), title="Conversa com robo", url_path="conversas", icon="💬")
-        }
+        ]
     })
 
 def main():
