@@ -39,3 +39,15 @@ def receita_mes(df: pd.DataFrame) -> pd.DataFrame:
         .sort_values(['mes','ano'])
         .reset_index(drop=True)
     )
+
+def top_produtos_vendidos(df: pd.DataFrame) -> pd.DataFrame:
+    validos = pedidos_concluido(df)
+    return validos.groupby('produto', as_index=False)['quantidade'].sum().sort_values(by='quantidade',ascending=False).head(n=5)
+
+def top_cidades_comprados(df: pd.DataFrame) -> pd.DataFrame:
+    validos = pedidos_concluido(df)
+    return validos.groupby('cidade', as_index=False)['quantidade'].sum().sort_values(by='quantidade',ascending=False).head(n=5)
+
+def canal_vendidos_por_pedidos(df: pd.DataFrame) -> pd.DataFrame:
+    validos = pedidos_concluido(df)
+    return validos.groupby('canal', as_index=False)['pedido_id'].nunique().sort_values('pedido_id', ascending=False)
