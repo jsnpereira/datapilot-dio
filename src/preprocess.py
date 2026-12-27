@@ -1,40 +1,46 @@
 import pandas as pd
+from pathlib import Path
 
-ORIGEM = 'data/base/sales.csv'
-DESTINO = 'data/processed/sales_processed.csv'
+FILE_ID = "1-VS3fnk6oCIVlSZlvopWjstzsp9YgsxK"
+DESTINATION = 'data/processed/sales_processed.csv'
 
 def preprocess():
+    URL = f"https://drive.google.com/uc?export=download&id={FILE_ID}"
 
-    # Carregar os dados
-    df = pd.read_csv(ORIGEM)
+    # Load the data from CSV file
+    df = pd.read_csv(URL, compression="zip")
 
-    # Investigar os dados
+    # Investigation the data
     print(df.head())
     print(df.shape)
     print(df.dtypes)
 
-    # Tratamento os dados
-    # converter string para data
+    # Data processing
+    # Convert String to Date
     df['data'] = pd.to_datetime(df['data'], errors='coerce')
 
-    # Inserir nova coluna do mês
+    # Insert the new month column
     df['mes'] = df['data'].dt.month
 
-    # Inserir nova coluna do ano
+    # Insert the new year column
     df['ano'] = df['data'].dt.year
 
-    # Converter as letras maiuscula para minuscula
+    # Convert the uppercase letters to lowcase
     df['status'] = df['status'].str.strip().str.lower()
 
-    # Remover as linhas duplicatas
+    # Remover the duplicate lines
     df = df.drop_duplicates()
 
-    # Adicionar a coluna receita para calcular quantidade por preço unitário
+    # Add the Revenue column to multiplying quantity by unit price
     df['receita'] = df['quantidade'] * df['preco_unitario']
 
-    #Gravar os dados tratados para um novo arquivo.
-    df.to_csv(DESTINO, sep=';', decimal=',', index=False)
-    print(f"Arquivo salvo em {DESTINO}")
+    # check if the folder exists; otherwise, create a new folder
+    PATH_DESTINATION = Path(DESTINATION)
+    PATH_DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+
+    #Save the data processed to a new file.
+    df.to_csv(PATH_DESTINATION, sep=';', decimal=',', index=False)
+    print(f"Arquivo salvo em {DESTINATION}")
 
 if __name__ == "__main__":
     preprocess()

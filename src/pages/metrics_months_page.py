@@ -3,29 +3,29 @@ import plotly.express as px
 import streamlit as st
 
 from src.pages.base_components import (
-    painel_numeros_metricas, tres_graficos, cabecalho_pagina
+    numbers_metric_painel, three_graphics, page_header
 )
 
 def data_sidebar(df: pd.DataFrame) -> pd.DataFrame:
-    anos = sorted(df['ano'].unique())
-    ano = st.sidebar.selectbox('Ano *', anos, index=None, placeholder='Escolha o ano')
+    years = sorted(df['ano'].unique())
+    year = st.sidebar.selectbox('Ano *', years, index=None, placeholder='Escolha o ano')
 
-    meses = sorted(df[df['ano'] == ano]['mes'].unique())
-    mes = st.sidebar.selectbox('Mês', meses, index=None, placeholder='Escolha o mês', disabled= ano is None)
+    months = sorted(df[df['ano'] == year]['mes'].unique())
+    month = st.sidebar.selectbox('Mês', months, index=None, placeholder='Escolha o mês', disabled= year is None)
 
-    if ano is None:
+    if year is None:
         st.info('Escolha um ano na barra lateral para ver o painel')
         st.stop()
 
-    df = df[df['ano']== ano]
-    if mes is None:
+    df = df[df['ano']== year]
+    if month is None:
         return df
     else:
-        return df[df['mes'] == mes]
+        return df[df['mes'] == month]
 
 
-def metrics_mensal_painel(df: pd.DataFrame) -> pd.DataFrame:
-    cabecalho_pagina("DataPilot","Painel de vendas mensal" )
-    filtrado = data_sidebar(df)
-    painel_numeros_metricas(filtrado)
-    tres_graficos(filtrado)
+def monthly_metrics_painel(df: pd.DataFrame) -> pd.DataFrame:
+    page_header("DataPilot","Painel de vendas mensal" )
+    filtered = data_sidebar(df)
+    numbers_metric_painel(filtered)
+    three_graphics(filtered)
