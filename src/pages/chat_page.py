@@ -1,11 +1,6 @@
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 from src.llm import perguntar_openRouter
-
-from src.metrics import(
-    receita_total, total_pedidos_concluido, perc_pedidos_cancelados, receita_mes,total_produtos_vendidos,cliente_unico,ticket_medio,
-)
 
 def chat(df: pd.DataFrame) -> pd.DataFrame:
     if "mensagens" not in st.session_state:
@@ -24,6 +19,6 @@ def chat(df: pd.DataFrame) -> pd.DataFrame:
                 resposta = perguntar_openRouter(pergunta, df)
             st.markdown(resposta)
         st.session_state.mensagens +=[
-            {"role":"role", "content": pergunta},
+            {"role":"user", "content": pergunta},
             {"role": "assistant", "content": resposta}
         ]
