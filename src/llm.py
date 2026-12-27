@@ -6,26 +6,26 @@ from dotenv import load_dotenv
 from openrouter import OpenRouter
 
 from src.metrics import(
-    receita_total, total_pedidos_concluido, perc_pedidos_cancelados, 
-    receita_mes,total_produtos_vendidos,top_produtos_vendidos, top_cidades_comprados,
-    canal_vendidos_por_pedidos
+    total_revenue, total_completed_orders, canceled_orders_perc, 
+    month_revenue,total_products_sold,top_producs_sales, top_cities_sales,
+    orders_sales_chanel
 )
 
 load_dotenv()
 
-def contexto(df: pd.DataFrame) -> pd.DataFrame:
+def context(df: pd.DataFrame) -> pd.DataFrame:
     return {
-        "receita_total": receita_total(df),
-        "quantidade_pedidos": total_pedidos_concluido(df),
-        "produtos_vendidos": total_produtos_vendidos(df),
-        "taxa_cancelamento": perc_pedidos_cancelados(df),
-        "top_5_produtos_vendidos": top_produtos_vendidos(df).to_dict("records"),
-        "top_cidades_mais_comprado": top_cidades_comprados(df).to_dict("records"),
-        "canal_vendidos_por_pedidos": canal_vendidos_por_pedidos(df).to_dict("records"),
-        "receita_por_mes": receita_mes(df).to_dict("records")
+        "receita_total": total_revenue(df),
+        "quantidade_pedidos": total_completed_orders(df),
+        "produtos_vendidos": total_products_sold(df),
+        "taxa_cancelamento": canceled_orders_perc(df),
+        "top_5_produtos_vendidos": top_producs_sales(df).to_dict("records"),
+        "top_cidades_mais_comprado": top_cities_sales(df).to_dict("records"),
+        "canal_vendidos_por_pedidos": orders_sales_chanel(df).to_dict("records"),
+        "receita_por_mes": month_revenue(df).to_dict("records")
     }
 
-#configurar quais categorias deve ser filtrado
+# Configure which categories should be filtered
 def create_tool(df: pd.DataFrame)-> pd.DataFrame:
     categorias = sorted(df['categoria'].dropna().unique())
     return [{
@@ -49,30 +49,30 @@ def create_tool(df: pd.DataFrame)-> pd.DataFrame:
     },
     }]
 
-def category_report(df: pd.DataFrame, categorias= None) -> dict:
-    todas = sorted(df['categoria'].dropna().unique())
-    pedidos = categorias or []
-    validas = [c for c in pedidos if c in todas]
-    ignorada = [c for c in pedidos if c not in todas]
+def category_report(df: pd.DataFrame, categories= None) -> dict:
+    all_categories = sorted(df['categoria'].dropna().unique())
+    orders = categories or []
+    valid_categories = [c for c in orders if c in all_categories]
+    ignore = [c for c in orders if c not in all_categories]
 
-    if not validas:
-        validas = todas
+    if not valid_categories:
+        valid_categories = all_categories
 
-    filtrado = df[df['categoria'].isin(validas)]
-    resultado = {
-        "tipo": "geral" if validas == todas else "por categoria(s)",
-        "total": contexto(filtrado),
+    filtered = df[df['categoria'].isin(valid_categories)]
+    result = {
+        "tipo": "geral" if valid_categories == all_categories else "por categoria(s)",
+        "total": context(filtered),
         "por_categoria": {
-            c: contexto(filtrado[filtrado['categoria'] == c]) for c in validas
+            c: context(filtered[filtered['categoria'] == c]) for c in valid_categories
         },
     }
 
-    if ignorada:
-        resultado["nao_encontradas"] = ignorada
+    if ignore:
+        result["nao_encontradas"] = ignore
 
-    return resultado   
+    return result   
 
-def introducao():
+def introduction():
     return """Você é um assistente de vendas.
 Responda em português do Brasil, de forma simples.
 Para qualquer pergunta sobre vendas, use a ferramenta category_report.
@@ -81,67 +81,51 @@ diga que você não tem essa informação.
 Se o tipo for "geral", diga que o relatório considera todas as categorias.
 Se houver "nao_encontradas", avise que essas categorias não existem na base."""
 
-def base_prompt(perguta, contexto):
-    dados = json.dumps(contexto, default=float, ensure_ascii=False)
-    print(f"dados: {dados}")
-    return f"""Você é assistente de vendas. Responda em portugês do Brasil, de forma simples. 
-use somente os dados calculados abaixo. Se não tiverem a resposta, diga que você não tem essa informação.
-Dados calculados: {dados}
-Pergunta: {perguta}
-"""
+def ask_openRouter(pergunta, df: pd.DataFrame) -> pd.DataFrame:
+    client = OpenRouter(api_key=os.environ['OPENROUTER_API_KEY'])
+    openrouter_model = os.getenv('OPENROUTER_MODEL','openrouter/free')
+    tool = create_tool(df)
 
-def perguntar_openRouter(pergunta, df: pd.DataFrame) -> pd.DataFrame:
-    cliente = OpenRouter(api_key=os.environ['OPENROUTER_API_KEY'])
-    modelo = os.getenv('OPENROUTER_MODEL','openrouter/free')
-    ferramentas = create_tool(df)
-
-    # monta a conversa
-    mensagens = [
-        {"role": "system", "content": introducao()},
+    # Build the chat conversation
+    llm_messages = [
+        {"role": "system", "content": introduction()},
         {"role": "user", "content": pergunta}
     ]
 
-    # Primeira chamada: o modelo lê a pergunta e pede ferramenta
-    resposta = cliente.chat.send(
-        model=modelo,
-        messages=mensagens,
-        tools=ferramentas,
+
+    # First call: the model read the ask and request the tool
+    response = client.chat.send(
+        model=openrouter_model,
+        messages=llm_messages,
+        tools=tool,
         tool_choice="auto"
     )
 
-    mensagem = resposta.choices[0].message
+    llm_message = response.choices[0].message
 
-    # se não pediu ferramenta: Já é a reposta final
-    if not mensagem.tool_calls:
-        return mensagem.content
+    # If user not request the tools, it will be final response
+    if not llm_message.tool_calls:
+        return llm_message.content
 
-    # o python filtra e calcula
-    mensagens.append(mensagem)
-    for call in mensagem.tool_calls:
+    # o python filtered and calculaded
+  
+    llm_messages.append(llm_message)
+    for call in llm_message.tool_calls:
         print("O modelo pediu:", call.function.name, call.function.arguments)
-        argumentos = json.loads(call.function.arguments or "{}")
-        resultado = category_report(df, argumentos.get("categorias"))
+        arguments = json.loads(call.function.arguments or "{}")
+        results = category_report(df, arguments.get("categorias"))
 
-        mensagens.append({
+        llm_messages.append({
             "role": "tool",
             "tool_call_id": call.id,
-            "content": json.dumps(resultado, default=float,ensure_ascii=False)
+            "content": json.dumps(results, default=float,ensure_ascii=False)
         })
 
-    # segunda chamada: o modelo explica o resultado
-
-    final = cliente.chat.send(
-        model=modelo,
-        messages=mensagens,
-        tools=ferramentas,
+    # Second call: the model explain the result
+    final = client.chat.send(
+        model=openrouter_model,
+        messages=llm_messages,
+        tools=tool,
     )
 
     return final.choices[0].message.content
-
-    # prompt = base_prompt(pergunta, contexto(df))
-
-    # resposta = cliente.chat.send(
-    #     model=modelo,
-    #     messages=[{"role":"user", "content": prompt}],
-    # )
-    # return resposta.choices[0].message.content

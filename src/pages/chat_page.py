@@ -1,6 +1,6 @@
 import pandas as pd
 import streamlit as st
-from src.llm import perguntar_openRouter
+from src.llm import ask_openRouter
 
 def chat(df: pd.DataFrame) -> pd.DataFrame:
     if "mensagens" not in st.session_state:
@@ -10,15 +10,15 @@ def chat(df: pd.DataFrame) -> pd.DataFrame:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
 
-    pergunta = st.chat_input("Pergunta sobre as vendas")
-    if pergunta:
+    ask = st.chat_input("Pergunta sobre as vendas")
+    if ask:
         with st.chat_message("user"):
-            st.markdown(pergunta)
+            st.markdown(ask)
         with st.chat_message("assistant"):
             with st.spinner("Consultado os dados...."):
-                resposta = perguntar_openRouter(pergunta, df)
-            st.markdown(resposta)
+                response = ask_openRouter(ask, df)
+            st.markdown(response)
         st.session_state.mensagens +=[
-            {"role":"user", "content": pergunta},
-            {"role": "assistant", "content": resposta}
+            {"role":"user", "content": ask},
+            {"role": "assistant", "content": response}
         ]
