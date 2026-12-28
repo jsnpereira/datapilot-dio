@@ -14,3 +14,6 @@ uv.lock
 .claude/
 uv.lock
 .env
+
+#file csv
+data/*
